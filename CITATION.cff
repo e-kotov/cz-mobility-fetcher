@@ -1,0 +1,56 @@
+cff-version: 1.2.0
+title: cz-mobility-fetcher
+message: >-
+  Cite this software ONLY for the data acquisition and processing method - how the
+  data was retrieved, validated and reshaped. It is NOT the source of the data.
+  Any figure, table or statistic derived from the data must credit the data
+  provider, Ministerstvo vnitra Ceske republiky (Czech Republic - Ministry of the
+  Interior), as required by their terms of use. See the "references" entries below
+  and TERMS.md. Crediting this tool must not imply that the Ministry endorses it or
+  any analysis produced with it.
+type: software
+authors:
+  - given-names: Egor
+    family-names: Kotov
+repository-code: https://github.com/e-kotov/cz-mobility-fetcher
+abstract: >-
+  A reproducible fetcher for Czech municipal mobility data published by the Czech
+  Ministry of the Interior at kamdojizdime.cz. Retrieves resident population,
+  inter-municipal origin-destination flows and hourly present population for all
+  6,258 municipalities across four seasonal measurement periods, and consolidates
+  them into documented Parquet and GeoParquet tables with automated quality checks.
+  The repository distributes no data.
+keywords:
+  - human mobility
+  - commuting
+  - origin-destination matrix
+  - mobile network data
+  - Czech Republic
+  - reproducible research
+license: MIT
+version: 1.0.0
+date-released: "2026-08-09"
+
+references:
+  - type: data
+    title: >-
+      Analyza mobility obyvatel Ceske republiky z geolokacnich dat mobilnich
+      operatoru
+    authors:
+      - name: Ministerstvo vnitra Ceske republiky
+    url: https://www.kamdojizdime.cz/portal-geolokacnich-dat
+    year: 2023
+    notes: >-
+      The data source. Non-commercial use only; attribution required; values must
+      not be modified; redistribution requires the Ministry's consent. Contact
+      osr@mvcr.cz.
+  - type: report
+    title: Metodicky postup reseni
+    authors:
+      - name: INTENS Corporation s.r.o.
+      - name: Ministerstvo vnitra Ceske republiky
+    url: https://www.kamdojizdime.cz/ke-stazeni
+    year: 2023
+    notes: >-
+      The methodology behind the published tables, including the mobility label
+      definitions and the anonymisation rules.

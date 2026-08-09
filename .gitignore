@@ -1,0 +1,17 @@
+# Downloaded and derived data — never committed.
+# The provider's terms require their consent for any redistribution.
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+*.py.lock
+
+# macOS
+.DS_Store

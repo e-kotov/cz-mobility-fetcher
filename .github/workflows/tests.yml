@@ -1,0 +1,49 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Lower bound is the requires-python floor in the PEP 723 block.
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # The suite is entirely offline against synthetic fixtures: it makes no
+      # requests to the portal, so CI never touches the provider's volume limit.
+      - name: Run tests
+        run: uv run --python ${{ matrix.python-version }} --with-requirements tests/requirements.txt pytest -q
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Ruff
+        run: uv run --with ruff ruff check --line-length 110 --select E,F,W,SIM,EXE,B,UP download_cz_mobility.py tests/
+
+  terms-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      # Guards the one behaviour that must never regress: no download without
+      # explicit acknowledgement of the provider's terms.
+      - name: Script refuses to run without --i-have-read-the-terms
+        run: |
+          if uv run download_cz_mobility.py; then
+            echo "::error::script ran without the terms acknowledgement"
+            exit 1
+          fi

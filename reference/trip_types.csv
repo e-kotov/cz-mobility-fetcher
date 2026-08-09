@@ -1,0 +1,7 @@
+trip_type,label_code,label_en,label_cs,criteria_en,single_destination,arcgis_layer_suffix
+1,T1,Commute to work or school,Dojizdka 1. typu,"At least 13 visits AND at least 50 hours total in the destination municipality.",true,Denni
+2,T2,Intensive service commute,Dojizdka 2. typu,"At least 4 visits AND at least 8 hours total. Also absorbs municipalities that met the T1 criteria but were not the single T1 destination.",false,Intenzivni
+3,T3,Occasional service commute,Dojizdka 3. typu,"At least 2 visits AND at least 4 hours total.",false,Obcasna
+4,D2,Second home,Druhe bydleni,"At least 6 overnight stays in a regular weekday-night OR weekend-night pattern in one municipality.",true,
+5,PN,Overnight visitor,Nocujici navstevnik,"At least 1 overnight stay, with no T1/T2/T3/D2 label towards that municipality.",false,
+6,N,Visitor,Navstevnik,"At least one continuous stay of 3 hours or more, with no higher label towards that municipality.",false,

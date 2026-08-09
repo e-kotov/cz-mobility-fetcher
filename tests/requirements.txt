@@ -1,0 +1,8 @@
+# Test environment: the script's runtime dependencies plus pytest.
+# Keep the pins in step with the PEP 723 block in download_cz_mobility.py.
+pandas>=2.2,<3
+pyarrow>=16,<22
+geopandas>=1.0,<2
+shapely>=2.0,<3
+tqdm>=4.66,<5
+pytest>=8,<9
