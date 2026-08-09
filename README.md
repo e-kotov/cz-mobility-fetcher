@@ -95,13 +95,13 @@ erDiagram
         int    period_id "1-4"
         float  residents_total "C = sum(D..H)"
         float  residents_no_commute "D"
-        float  residents_commute_occasional_t3 "E"
-        float  residents_commute_intensive_t2 "F"
-        float  residents_commute_work_t1 "G"
+        float  residents_commute_services_occasional "E"
+        float  residents_commute_services_intensive "F"
+        float  residents_commute_work_school "G"
         float  residents_no_sim "H"
-        float  inbound_second_home_d2 "I - NON-residents"
-        float  inbound_overnight_visitors_pn "J - NON-residents"
-        float  inbound_visitors_n "K - NON-residents"
+        float  inbound_second_home_users "I - NON-residents"
+        float  inbound_overnight_visitors "J - NON-residents"
+        float  inbound_visitors "K - NON-residents"
     }
     FLOWS {
         string origin_code FK
@@ -118,18 +118,19 @@ erDiagram
         int    day_of_week_num "1=Mon"
         int    hour_of_day "0-23"
         float  present_total "E = sum(F..L)"
-        float  present_residents_d "F"
-        float  present_commuters_work_t1 "G"
-        float  present_commuters_intensive_t2 "H"
-        float  present_commuters_occasional_t3 "I"
-        float  present_overnight_visitors_pn "J"
-        float  present_visitors_n "K"
+        float  present_residents "F"
+        float  present_commuters_work_school "G"
+        float  present_commuters_services_intensive "H"
+        float  present_commuters_services_occasional "I"
+        float  present_overnight_visitors "J"
+        float  present_visitors "K"
         float  present_unclassified "L - no label, NOT transit"
-        float  present_second_home_d2_of_which "M - subset, EXCLUDED from total"
+        float  present_second_home_subset "M - subset, EXCLUDED from total"
     }
 ```
 
-Full field-by-field documentation: [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md).
+Full field-by-field documentation and the official Czech label glossary:
+[`docs/CODEBOOK.md`](docs/CODEBOOK.md).
 Machine-readable lookups: [`reference/`](reference/) —
 `column_crosswalk.csv` (Czech ↔ English ↔ methodology column letter),
 `trip_types.csv`, `periods.csv`.
@@ -160,9 +161,9 @@ inside every file, so a single file opened on its own is still self-describing.
 ## Interpretation caveats
 
 These are the things most likely to produce a wrong number. Details and evidence in
-[`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md).
+[`docs/CODEBOOK.md`](docs/CODEBOOK.md).
 
-**1. `present_second_home_d2_of_which` is not an eighth category.** It re-counts people
+**1. `present_second_home_subset` is not an eighth category.** It re-counts people
 already inside T2/T3 and is excluded from `present_total`. Adding it inflates the total by
 ~1.6% (median). The QA report asserts this on every run.
 
@@ -186,11 +187,11 @@ municipalities* present here. The `inbound_` prefix exists to make that impossib
 the methodology defines it as a stay of ≥30 minutes with *no label at all* — an unclassified
 presence, not through-traffic.
 
-**5. Flow sums exceed person counts for most trip types.** Labels are assigned
-hierarchically (D → T1 → T2 → T3 → D2 → PN → N), one per person per municipality. T1 and D2
-are effectively single-destination, so their outflow sums reconcile with the resident
-counts. T2, T3, PN and N can be assigned towards several municipalities at once, so summing
-those flows double-counts people by design.
+**5. Flow sums exceed person counts for most trip types.** The primary relationship follows
+the official hierarchy D, otherwise T1 → T2 → T3 → PN → N. D2 is assigned on a parallel
+track and may overlap the primary relationship. T1 and D2 are single-destination labels;
+T2, T3, PN and N can be assigned towards several municipalities, so summing those flows can
+double-count people by design.
 
 **6. `persons_workhours` is a subset, never an addend.** It is the same population restricted
 to Mon–Fri 06:00–18:00.
@@ -240,7 +241,7 @@ takes seconds. `--clean-raw` controls cleanup afterwards, not whether to cache.
 
 `--column-names czech` keeps values byte-identical and only changes headers; derived columns
 (`period_id`, `trip_type_label`, `suppressed`) keep English names because they have no source
-equivalent. Note that Czech mode loses the `inbound_` and `_of_which` prefixes that guard
+equivalent. Note that Czech mode loses the `inbound_` prefix and `_subset` suffix that guard
 against caveats 1 and 3 above, and QA is skipped because the checks are written against the
 English names.
 
@@ -253,7 +254,7 @@ where it is included); no self-loops in `flows`; every endpoint code resolves to
 municipality; `trip_type` is always 1–6; mirror verification finds zero disagreements.
 
 **Soft checks** — reported, never fatal: reconstruction error distributions, suppression
-rate, `residents_total` vs its components, `residents_commute_work_t1` vs summed T1 outflows,
+rate, `residents_total` vs its components, `residents_commute_work_school` vs summed T1 outflows,
 and full harvest coverage with a table of every failed download.
 
 Mirror verification is worth explaining. Every inter-municipal pair A→B appears twice
@@ -282,7 +283,7 @@ well-formed, and `present_total` must break if the D2 subset is ever folded into
 
 ## Documentation
 
-- [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) — every column, with methodology references
+- [`docs/CODEBOOK.md`](docs/CODEBOOK.md) — label glossary and every column, with methodology references
 - [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) — how the source data is produced
 - [`docs/API_FINDINGS.md`](docs/API_FINDINGS.md) — the upstream endpoints and their quirks
 - [`TERMS.md`](TERMS.md) — the provider's terms in full

@@ -63,12 +63,11 @@ class TestTripTypes:
     def test_six_types_matching_the_methodology(self, mod):
         # Methodology section 7.2: 1=T1, 2=T2, 3=T3, 4=D2, 5=PN, 6=N.
         assert set(mod.TRIP_TYPE_LABELS) == {1, 2, 3, 4, 5, 6}
-        assert mod.TRIP_TYPE_LABELS[1] == "t1_work"
-        assert mod.TRIP_TYPE_LABELS[4] == "d2_second_home"
-        assert mod.TRIP_TYPE_LABELS[6] == "n_visitor"
+        assert mod.TRIP_TYPE_LABELS[1] == "work_school"
+        assert mod.TRIP_TYPE_LABELS[4] == "second_home"
+        assert mod.TRIP_TYPE_LABELS[6] == "visitor"
 
     def test_periods_cover_four_seasons(self, mod):
         assert set(mod.PERIODS) == {1, 2, 3, 4}
         assert mod.PERIODS[1].startswith("podzim")
         assert mod.PERIODS[4].startswith("zima")
-

@@ -25,7 +25,9 @@ Each measurement covers **28 days** across four seasons. All four datasets use t
 
 ## Mobility Labels (Analytical Categories)
 
-Each SIM card can hold at most one label per municipality, assigned hierarchically:
+Each retained SIM has exactly one home (`D`). For non-home municipalities, the primary
+relationship is assigned hierarchically (`T1 → T2 → T3 → PN → N`). Second home (`D2`) is
+assigned on a separate track and can overlap the primary relationship.
 
 | Label | Name | Criteria |
 |-------|------|----------|
@@ -37,7 +39,11 @@ Each SIM card can hold at most one label per municipality, assigned hierarchical
 | **PN** | Overnight visitor | ≥1 overnight, no other label |
 | **N** | Visitor | ≥1 visit lasting ≥3 hours, no other label |
 
-Labels T1vPD, T2vPD, T3vPD, NvPD are the same labels restricted to working hours (6:00–18:00, weekdays only).
+Labels T1vPD, T2vPD, T3vPD, NvPD form a third track using the same criteria restricted to
+working hours (6:00–18:00, weekdays only).
+
+Work/school and service purposes are methodology interpretations of visit frequency and
+duration; journey purpose is not directly observed in the signalling data.
 
 ---
 

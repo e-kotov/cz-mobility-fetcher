@@ -64,12 +64,12 @@ ARCGIS_TYPES = ["Denni", "Intenzivni", "Obcasna"]
 PERIODS = {1: "podzim 2021", 2: "jaro 2022", 3: "léto 2022", 4: "zima 2022/2023"}
 
 TRIP_TYPE_LABELS = {
-    1: "t1_work",
-    2: "t2_intensive",
-    3: "t3_occasional",
-    4: "d2_second_home",
-    5: "pn_overnight",
-    6: "n_visitor",
+    1: "work_school",
+    2: "services_intensive",
+    3: "services_occasional",
+    4: "second_home",
+    5: "overnight_visitor",
+    6: "visitor",
 }
 
 DAYS_CS = {
@@ -128,7 +128,7 @@ these terms yourself, by passing:  --i-have-read-the-terms
 """
 
 # --------------------------------------------------------------------------------------
-# Column schemas. English names encode direction and label so the two documented
+# Column schemas. English names encode direction and meaning so the two documented
 # semantic traps (see README) cannot be fallen into by accident.
 # --------------------------------------------------------------------------------------
 
@@ -140,13 +140,13 @@ RESIDENTS_COLUMNS = [
     ("obdobi", "period_label", pa.string()),
     ("rezidenti", "residents_total", pa.float64()),
     ("nevyjizdejici", "residents_no_commute", pa.float64()),
-    ("vyjizdejici_obcasne", "residents_commute_occasional_t3", pa.float64()),
-    ("vyjizdejici_intenzivne", "residents_commute_intensive_t2", pa.float64()),
-    ("vyjizdejici_prace", "residents_commute_work_t1", pa.float64()),
+    ("vyjizdejici_obcasne", "residents_commute_services_occasional", pa.float64()),
+    ("vyjizdejici_intenzivne", "residents_commute_services_intensive", pa.float64()),
+    ("vyjizdejici_prace", "residents_commute_work_school", pa.float64()),
     ("bez_sim", "residents_no_sim", pa.float64()),
-    ("druhe_bydleni", "inbound_second_home_d2", pa.float64()),
-    ("nocujici", "inbound_overnight_visitors_pn", pa.float64()),
-    ("navstevnici", "inbound_visitors_n", pa.float64()),
+    ("druhe_bydleni", "inbound_second_home_users", pa.float64()),
+    ("nocujici", "inbound_overnight_visitors", pa.float64()),
+    ("navstevnici", "inbound_visitors", pa.float64()),
 ]
 
 HOURLY_COLUMNS = [
@@ -159,15 +159,15 @@ HOURLY_COLUMNS = [
     ("casovy_interval_cas", "hour_label", pa.string()),
     (None, "hour_of_day", pa.int8()),
     ("pritomni_celkem", "present_total", pa.float64()),
-    ("rezidenti", "present_residents_d", pa.float64()),
-    ("dojizdejici_prace", "present_commuters_work_t1", pa.float64()),
-    ("dojizdejici_intenzivne", "present_commuters_intensive_t2", pa.float64()),
-    ("dojizdejici_obcasne", "present_commuters_occasional_t3", pa.float64()),
-    ("nocujici", "present_overnight_visitors_pn", pa.float64()),
-    ("navstevnici", "present_visitors_n", pa.float64()),
+    ("rezidenti", "present_residents", pa.float64()),
+    ("dojizdejici_prace", "present_commuters_work_school", pa.float64()),
+    ("dojizdejici_intenzivne", "present_commuters_services_intensive", pa.float64()),
+    ("dojizdejici_obcasne", "present_commuters_services_occasional", pa.float64()),
+    ("nocujici", "present_overnight_visitors", pa.float64()),
+    ("navstevnici", "present_visitors", pa.float64()),
     ("tranzitujici", "present_unclassified", pa.float64()),
     # Supplementary: already counted inside T2/T3, excluded from present_total.
-    ("druhe_bydleni", "present_second_home_d2_of_which", pa.float64()),
+    ("druhe_bydleni", "present_second_home_subset", pa.float64()),
 ]
 
 FLOWS_COLUMNS = [
@@ -184,23 +184,23 @@ FLOWS_COLUMNS = [
     (None, "suppressed", pa.bool_()),
 ]
 
-# The 7 components that sum to present_total. present_second_home_d2_of_which is
+# The 7 components that sum to present_total. present_second_home_subset is
 # deliberately absent: it is a subset of T2/T3, not an eighth category.
 HOURLY_TOTAL_PARTS = [
-    "present_residents_d",
-    "present_commuters_work_t1",
-    "present_commuters_intensive_t2",
-    "present_commuters_occasional_t3",
-    "present_overnight_visitors_pn",
-    "present_visitors_n",
+    "present_residents",
+    "present_commuters_work_school",
+    "present_commuters_services_intensive",
+    "present_commuters_services_occasional",
+    "present_overnight_visitors",
+    "present_visitors",
     "present_unclassified",
 ]
 
 RESIDENTS_TOTAL_PARTS = [
     "residents_no_commute",
-    "residents_commute_occasional_t3",
-    "residents_commute_intensive_t2",
-    "residents_commute_work_t1",
+    "residents_commute_services_occasional",
+    "residents_commute_services_intensive",
+    "residents_commute_work_school",
     "residents_no_sim",
 ]
 
@@ -842,13 +842,13 @@ def check_hourly_totals(report: QaReport, hourly) -> None:
 
     parts = hourly[HOURLY_TOTAL_PARTS].fillna(0).sum(axis=1)
     tot = hourly["present_total"].fillna(0)
-    d2 = hourly["present_second_home_d2_of_which"].fillna(0)
+    d2 = hourly["present_second_home_subset"].fillna(0)
     nz = tot > 0
     err_without = ((parts[nz] - tot[nz]).abs() / tot[nz] * 100)
     err_with = ((parts[nz] + d2[nz] - tot[nz]).abs() / tot[nz] * 100)
     m_without, m_with = float(err_without.median()), float(err_with.median())
 
-    report.hard("present_total excludes present_second_home_d2_of_which",
+    report.hard("present_total excludes present_second_home_subset",
                 m_without < m_with and m_without < 0.1,
                 f"median reconstruction error {m_without:.4f}% without D2 vs {m_with:.4f}% with D2 "
                 f"({int(nz.sum())} rows) - D2 is a subset of T2/T3, never an eighth category")
@@ -909,9 +909,9 @@ def check_residents_reconciliation(report: QaReport, residents, t1_sums: dict) -
                              right_index=True, how="inner")
     if not len(merged):
         return
-    d = ((merged["t1_sum"] - merged["residents_commute_work_t1"]).abs()
-         / merged["residents_commute_work_t1"].replace(0, float("nan")) * 100).dropna()
-    report.soft("residents_commute_work_t1 vs sum of non-suppressed trip_type=1 outflows",
+    d = ((merged["t1_sum"] - merged["residents_commute_work_school"]).abs()
+         / merged["residents_commute_work_school"].replace(0, float("nan")) * 100).dropna()
+    report.soft("residents_commute_work_school vs sum of non-suppressed trip_type=1 outflows",
                 f"median {float(d.median()):.3f}%, max {float(d.max()):.3f}% over "
                 f"{len(d)} municipality-periods")
 

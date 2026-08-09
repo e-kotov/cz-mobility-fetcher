@@ -113,12 +113,12 @@ class TestHourlyTotalsCheck:
         return pd.DataFrame(rows)
 
     def _row(self, total, parts, d2):
-        cols = ["present_residents_d", "present_commuters_work_t1",
-                "present_commuters_intensive_t2", "present_commuters_occasional_t3",
-                "present_overnight_visitors_pn", "present_visitors_n", "present_unclassified"]
+        cols = ["present_residents", "present_commuters_work_school",
+                "present_commuters_services_intensive", "present_commuters_services_occasional",
+                "present_overnight_visitors", "present_visitors", "present_unclassified"]
         row = dict(zip(cols, parts, strict=True))
         row["present_total"] = total
-        row["present_second_home_d2_of_which"] = d2
+        row["present_second_home_subset"] = d2
         row["municipality_code"] = "537501"
         row["period_id"] = 4
         return row

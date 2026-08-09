@@ -216,8 +216,8 @@ class TestCheckMirror:
 
 class TestResidentsReconciliation:
     def _residents(self, total, parts):
-        cols = ["residents_no_commute", "residents_commute_occasional_t3",
-                "residents_commute_intensive_t2", "residents_commute_work_t1",
+        cols = ["residents_no_commute", "residents_commute_services_occasional",
+                "residents_commute_services_intensive", "residents_commute_work_school",
                 "residents_no_sim"]
         row = dict(zip(cols, parts, strict=True))
         row.update(residents_total=total, municipality_code="537501", period_id=4)
@@ -233,7 +233,7 @@ class TestResidentsReconciliation:
         r = mod.QaReport()
         mod.check_residents_reconciliation(
             r, self._residents(1000.0, [100, 50, 200, 300, 350]), {("537501", 4): 300.0})
-        assert "residents_commute_work_t1 vs sum" in r.render()
+        assert "residents_commute_work_school vs sum" in r.render()
 
     def test_empty_table_is_a_no_op(self, mod):
         r = mod.QaReport()

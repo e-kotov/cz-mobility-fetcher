@@ -5,13 +5,13 @@ residents,,,period_id,,,"Derived by the fetcher from the export request; 1-4, se
 residents,_bydlici.csv,obdobi,period_label,,7.1,Measurement period label as issued by the portal.
 residents,_bydlici.csv,rezidenti,residents_total,C,7.1,"Persons with the resident (D) label in this municipality. Equals the sum of columns D-H before anonymisation."
 residents,_bydlici.csv,nevyjizdejici,residents_no_commute,D,7.1,Residents with no T1/T2/T3 label towards any other municipality.
-residents,_bydlici.csv,vyjizdejici_obcasne,residents_commute_occasional_t3,E,7.1,Residents whose highest commute label anywhere is T3.
-residents,_bydlici.csv,vyjizdejici_intenzivne,residents_commute_intensive_t2,F,7.1,Residents whose highest commute label anywhere is T2.
-residents,_bydlici.csv,vyjizdejici_prace,residents_commute_work_t1,G,7.1,"Residents with a T1 label towards another municipality. Equals the sum of non-suppressed trip_type=1 outflows in the flows table."
+residents,_bydlici.csv,vyjizdejici_obcasne,residents_commute_services_occasional,E,7.1,Residents whose highest commute label anywhere is T3.
+residents,_bydlici.csv,vyjizdejici_intenzivne,residents_commute_services_intensive,F,7.1,Residents whose highest commute label anywhere is T2.
+residents,_bydlici.csv,vyjizdejici_prace,residents_commute_work_school,G,7.1,"Residents with a T1 label towards another municipality. Equals the sum of non-suppressed trip_type=1 outflows in the flows table."
 residents,_bydlici.csv,bez_sim,residents_no_sim,H,7.1,"Estimated residents without a SIM card. Modelled from CSU age structure and survey data, not measured directly."
-residents,_bydlici.csv,druhe_bydleni,inbound_second_home_d2,I,7.1,INBOUND. Residents of OTHER municipalities for whom this municipality is a second home (D2).
-residents,_bydlici.csv,nocujici,inbound_overnight_visitors_pn,J,7.1,INBOUND. Residents of OTHER municipalities who are overnight visitors (PN) here.
-residents,_bydlici.csv,navstevnici,inbound_visitors_n,K,7.1,INBOUND. Residents of OTHER municipalities who are visitors (N) here.
+residents,_bydlici.csv,druhe_bydleni,inbound_second_home_users,I,7.1,INBOUND. Residents of OTHER municipalities for whom this municipality is a second home (D2).
+residents,_bydlici.csv,nocujici,inbound_overnight_visitors,J,7.1,INBOUND. Residents of OTHER municipalities who are overnight visitors (PN) here.
+residents,_bydlici.csv,navstevnici,inbound_visitors,K,7.1,INBOUND. Residents of OTHER municipalities who are visitors (N) here.
 flows,_vyjizdka.csv,kod_zdroj,origin_code,A,7.2,Origin municipality code.
 flows,_vyjizdka.csv,obec_zdroj,origin_name,B,7.2,Origin municipality name.
 flows,_vyjizdka.csv,kod_cil,destination_code,C,7.2,Destination municipality code.
@@ -19,7 +19,7 @@ flows,_vyjizdka.csv,obec_cil,destination_name,D,7.2,Destination municipality nam
 flows,,,period_id,,,"Derived by the fetcher from the export request; 1-4, see periods.csv."
 flows,_vyjizdka.csv,obdobi,period_label,,7.2,Measurement period label as issued by the portal.
 flows,_vyjizdka.csv,typ_cesty,trip_type,E,7.2,"Mobility label 1-6. 1=T1, 2=T2, 3=T3, 4=D2, 5=PN, 6=N. See trip_types.csv."
-flows,,,trip_type_label,,,"Derived short label for trip_type (t1_work, t2_intensive, t3_occasional, d2_second_home, pn_overnight, n_visitor)."
+flows,,,trip_type_label,,,"Derived semantic label for trip_type (work_school, services_intensive, services_occasional, second_home, overnight_visitor, visitor)."
 flows,_vyjizdka.csv,pocet_osob,persons,F,7.2,"Residents of the origin municipality holding this label towards the destination. NULL when suppressed."
 flows,_vyjizdka.csv,pocet_osob_pd,persons_workhours,G,7.2,"Same population restricted to trips during Mon-Fri 06:00-18:00 (labels T1vPD/T2vPD/T3vPD/NvPD). A subset of persons, never additive to it."
 flows,,,suppressed,,,Derived boolean. TRUE where the source value was blank because the anonymisation threshold of 7 was not met.
@@ -31,15 +31,15 @@ hourly_presence,_denni_chod.csv,casovy_interval_den,day_of_week,C,7.3,Czech day 
 hourly_presence,,,day_of_week_num,,,"Derived. 1=Monday through 7=Sunday."
 hourly_presence,_denni_chod.csv,casovy_interval_cas,hour_label,D,7.3,"Hour interval as issued by the portal, e.g. ""00:00 - 01:00""."
 hourly_presence,,,hour_of_day,,,"Derived. 0-23, the start hour of the interval."
-hourly_presence,_denni_chod.csv,pritomni_celkem,present_total,E,7.3,"Persons usually present in this interval. Equals the sum of present_residents_d through present_unclassified. EXCLUDES present_second_home_d2_of_which."
-hourly_presence,_denni_chod.csv,rezidenti,present_residents_d,F,7.3,Present persons holding the resident (D) label here.
-hourly_presence,_denni_chod.csv,dojizdejici_prace,present_commuters_work_t1,G,7.3,Present persons holding the T1 label here.
-hourly_presence,_denni_chod.csv,dojizdejici_intenzivne,present_commuters_intensive_t2,H,7.3,Present persons holding the T2 label here.
-hourly_presence,_denni_chod.csv,dojizdejici_obcasne,present_commuters_occasional_t3,I,7.3,Present persons holding the T3 label here.
-hourly_presence,_denni_chod.csv,nocujici,present_overnight_visitors_pn,J,7.3,Present persons holding the PN label here.
-hourly_presence,_denni_chod.csv,navstevnici,present_visitors_n,K,7.3,Present persons holding the N label here.
+hourly_presence,_denni_chod.csv,pritomni_celkem,present_total,E,7.3,"Persons usually present in this interval. Equals the sum of present_residents through present_unclassified. EXCLUDES present_second_home_subset."
+hourly_presence,_denni_chod.csv,rezidenti,present_residents,F,7.3,Present persons holding the resident (D) label here.
+hourly_presence,_denni_chod.csv,dojizdejici_prace,present_commuters_work_school,G,7.3,Present persons holding the T1 label here.
+hourly_presence,_denni_chod.csv,dojizdejici_intenzivne,present_commuters_services_intensive,H,7.3,Present persons holding the T2 label here.
+hourly_presence,_denni_chod.csv,dojizdejici_obcasne,present_commuters_services_occasional,I,7.3,Present persons holding the T3 label here.
+hourly_presence,_denni_chod.csv,nocujici,present_overnight_visitors,J,7.3,Present persons holding the PN label here.
+hourly_presence,_denni_chod.csv,navstevnici,present_visitors,K,7.3,Present persons holding the N label here.
 hourly_presence,_denni_chod.csv,tranzitujici,present_unclassified,L,7.3,"Present persons holding NO label towards this municipality (a stay of at least 30 minutes). Despite the Czech name, this is not transit traffic."
-hourly_presence,_denni_chod.csv,druhe_bydleni,present_second_home_d2_of_which,M,7.3,"OF WHICH. Present persons holding the D2 label here. These people are ALREADY counted under T2/T3, so this column is supplementary and is NOT part of present_total. Never add it to the other columns."
+hourly_presence,_denni_chod.csv,druhe_bydleni,present_second_home_subset,M,7.3,"SUBSET. Present persons holding the D2 label here. These people are ALREADY counted under T2/T3, so this column is supplementary and is NOT part of present_total. Never add it to the other columns."
 municipalities,obceJoinedKomplet/4,KOD_OBCE,municipality_code,,,CSU municipality code (LAU2). Primary key.
 municipalities,obceJoinedKomplet/4,OBEC,municipality_name,,,"Municipality name with full okres disambiguation, e.g. ""Adamov (okr. Blansko)""."
 municipalities,obceJoinedKomplet/4,geometry,geometry,,,"Municipality polygon in EPSG:4326. Deliberately named ""geometry"": naming it ""boundary"" would shadow the GeoPandas .boundary property."

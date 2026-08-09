@@ -1,4 +1,4 @@
-# Data dictionary
+# Codebook
 
 Column-by-column documentation of the tables this tool produces. Section references
 (§7.1, §7.2, §7.3) point at the provider's methodology document, *Metodický postup řešení*
@@ -6,34 +6,48 @@ Column-by-column documentation of the tables this tool produces. Section referen
 [`METHODOLOGY.md`](METHODOLOGY.md). Column letters (A, B, C…) are the ones used in that
 document, so any field here can be traced back to its definition.
 
-`reference/column_crosswalk.csv` holds the same mapping in machine-readable form.
+`reference/column_crosswalk.csv` holds the column mapping in machine-readable form;
+`reference/trip_types.csv` maps each numeric source value to its official code, semantic
+output label, Czech name, English meaning and assignment criteria.
 
 ---
 
-## Mobility labels
+## Official mobility labels
 
-Everything in these tables is built from seven labels. Each SIM card receives **at most one
-label per municipality**, assigned in strict priority order:
+The letters are the provider's official methodology codes, not names created by this
+project. English output columns use descriptive names; the codes remain here and in
+`trip_type` so every value can be traced to the source methodology.
 
-**D → T1 → T2 → T3 → D2 → PN → N**
+| Official code | Czech origin | English meaning | Assignment criteria | Destinations |
+|---|---|---|---|---|
+| `D` | `domov` | home / resident municipality | Most night-time hours, with records from ≥10 nights | exactly one |
+| `D2` | `druhý domov` | second home | ≥6 qualifying overnights in a weekday-night or weekend-night pattern | at most one |
+| `T1` | `typ 1` | work/school commute category | ≥13 visited days **and** ≥50 h total | at most one |
+| `T2` | `typ 2` | intensive service-commute category | ≥4 visited days **and** ≥8 h total | multiple allowed |
+| `T3` | `typ 3` | occasional service-commute category | ≥2 visited days **and** ≥4 h total | multiple allowed |
+| `PN` | `přenocující návštěvník` | overnight visitor | ≥1 qualifying overnight and no higher primary label | multiple allowed |
+| `N` | `návštěvník` | visitor | ≥1 continuous stay of 3 h and no higher primary label | multiple allowed |
+| `vPD` | `v pracovní době` | during working hours | Same label criteria using Mon–Fri 06:00–18:00 as the classification window | follows base label |
 
-| Label | Meaning | Criteria | One destination only? |
-|---|---|---|---|
-| `D` | Resident | Most night-time hours in the municipality, ≥10 nights | yes |
-| `T1` | Commute to work/school | ≥13 visits **and** ≥50 h | effectively yes |
-| `T2` | Intensive service commute | ≥4 visits **and** ≥8 h | no |
-| `T3` | Occasional service commute | ≥2 visits **and** ≥4 h | no |
-| `D2` | Second home | ≥6 overnights in a regular weekday or weekend pattern | effectively yes |
-| `PN` | Overnight visitor | ≥1 overnight, no higher label | no |
-| `N` | Visitor | ≥1 continuous stay ≥3 h, no higher label | no |
+### Assignment tracks and overlap
 
-The "one destination only" column matters when aggregating. A person can hold T2 towards
-several municipalities at once, so summing T2 flows counts them more than once — by design,
-not by error. T1 and D2 are effectively exclusive, which is why T1 outflow sums reconcile
-with the resident counts (observed agreement: median 0.004%).
+The labels do **not** form one simple seven-step hierarchy:
 
-The `vPD` variants (`T1vPD`, `T2vPD`, `T3vPD`, `NvPD`) restrict the same labels to working
-hours, Mon–Fri 06:00–18:00. They are exposed as `persons_workhours`, never as separate rows.
+1. Every retained SIM receives exactly one home label (`D`). For non-home municipalities,
+   the primary relationship is selected in the order `T1 → T2 → T3 → PN → N`.
+2. `D2` is assigned on a separate track and can overlap a primary relationship. This is why
+   the hourly second-home field is a non-additive subset rather than another total component.
+3. `T1vPD`, `T2vPD`, `T3vPD` and `NvPD` are a third, working-hours track. They are exposed
+   through `persons_workhours`, not as separate rows.
+
+The destination rule matters when aggregating. A person can hold T2, T3, PN or N towards
+several municipalities, so summing those flows can count that person more than once. T1 and
+D2 are each limited to one destination.
+
+> **Purpose is inferred, not observed.** The source contains mobile-network signalling and
+> classifies relationships from visit frequency and duration. It does not directly observe
+> whether a journey was actually for work, school, shopping or another service. “Work/school”
+> and “services” are the official methodology's interpretations of the resulting patterns.
 
 ---
 
@@ -51,7 +65,7 @@ side of the portal exports only; see "Why only one side" below.
 | `period_id` | — | — | int8 | 1–4, see `reference/periods.csv` |
 | `period_label` | `obdobi` | — | string | e.g. `zima 2022/2023` |
 | `trip_type` | `typ_cesty` | E | int8 | 1=T1, 2=T2, 3=T3, 4=D2, 5=PN, 6=N |
-| `trip_type_label` | — | — | string | Derived: `t1_work`, `t2_intensive`, … |
+| `trip_type_label` | — | — | string | Derived semantic label: `work_school`, `services_intensive`, `services_occasional`, `second_home`, `overnight_visitor`, or `visitor` |
 | `persons` | `pocet_osob` | F | float64 | Residents of the origin holding this label towards the destination. **Null when suppressed.** |
 | `persons_workhours` | `pocet_osob_pd` | G | float64 | Same population restricted to Mon–Fri 06:00–18:00. **A subset of `persons`, never additive to it.** |
 | `suppressed` | — | — | bool | Derived: true where the source cell was blank |
@@ -86,13 +100,13 @@ One row per municipality and period.
 | `period_label` | `obdobi` | — | |
 | `residents_total` | `rezidenti` | C | Persons labelled `D` here. Equals the sum of D–H **before** anonymisation |
 | `residents_no_commute` | `nevyjizdejici` | D | No T1/T2/T3 towards any municipality |
-| `residents_commute_occasional_t3` | `vyjizdejici_obcasne` | E | Highest label anywhere is T3 |
-| `residents_commute_intensive_t2` | `vyjizdejici_intenzivne` | F | Highest label anywhere is T2 |
-| `residents_commute_work_t1` | `vyjizdejici_prace` | G | Holds T1 towards another municipality. Defined as the sum of non-suppressed `trip_type=1` outflows |
+| `residents_commute_services_occasional` | `vyjizdejici_obcasne` | E | Residents whose highest commute label anywhere is T3 |
+| `residents_commute_services_intensive` | `vyjizdejici_intenzivne` | F | Residents whose highest commute label anywhere is T2 |
+| `residents_commute_work_school` | `vyjizdejici_prace` | G | Residents holding T1 towards another municipality. Defined as the sum of non-suppressed `trip_type=1` outflows |
 | `residents_no_sim` | `bez_sim` | H | **Modelled**, not measured — from ČSÚ age structure and survey data |
-| `inbound_second_home_d2` | `druhe_bydleni` | I | **Inbound.** Non-residents for whom this is a second home |
-| `inbound_overnight_visitors_pn` | `nocujici` | J | **Inbound.** Non-resident overnight visitors |
-| `inbound_visitors_n` | `navstevnici` | K | **Inbound.** Non-resident visitors |
+| `inbound_second_home_users` | `druhe_bydleni` | I | **Inbound.** Non-residents for whom this is a second home (D2) |
+| `inbound_overnight_visitors` | `nocujici` | J | **Inbound.** Non-resident overnight visitors (PN) |
+| `inbound_visitors` | `navstevnici` | K | **Inbound.** Non-resident visitors (N) |
 
 `residents_total` and the sum of D–H diverge by a few percent in the published tables
 (observed median ~3%, up to ~13% in small municipalities). The methodology attributes this
@@ -120,22 +134,22 @@ period. Values are averages over the four measured weeks, each observation contr
 | `hour_label` | `casovy_interval_cas` | D | e.g. `00:00 - 01:00` |
 | `hour_of_day` | — | — | Derived: 0–23, interval start |
 | `present_total` | `pritomni_celkem` | E | **Sum of F–L. Excludes M.** |
-| `present_residents_d` | `rezidenti` | F | Label `D` |
-| `present_commuters_work_t1` | `dojizdejici_prace` | G | Label `T1` |
-| `present_commuters_intensive_t2` | `dojizdejici_intenzivne` | H | Label `T2` |
-| `present_commuters_occasional_t3` | `dojizdejici_obcasne` | I | Label `T3` |
-| `present_overnight_visitors_pn` | `nocujici` | J | Label `PN` |
-| `present_visitors_n` | `navstevnici` | K | Label `N` |
+| `present_residents` | `rezidenti` | F | Present persons holding label D here |
+| `present_commuters_work_school` | `dojizdejici_prace` | G | Present persons holding label T1 here |
+| `present_commuters_services_intensive` | `dojizdejici_intenzivne` | H | Present persons holding label T2 here |
+| `present_commuters_services_occasional` | `dojizdejici_obcasne` | I | Present persons holding label T3 here |
+| `present_overnight_visitors` | `nocujici` | J | Present persons holding label PN here |
+| `present_visitors` | `navstevnici` | K | Present persons holding label N here |
 | `present_unclassified` | `tranzitujici` | L | **No label at all** — a stay of ≥30 min with no assigned label. Despite the Czech name this is not transit traffic |
-| `present_second_home_d2_of_which` | `druhe_bydleni` | M | **Subset.** Label `D2`. These people are already counted under T2/T3, so this column is supplementary and **excluded from `present_total`** |
+| `present_second_home_subset` | `druhe_bydleni` | M | **Subset.** Label D2. These people are already counted under T2/T3, so this column is supplementary and **excluded from `present_total`** |
 
-### The `_of_which` column
+### The second-home subset
 
 The methodology is explicit (§7.3, column M): *"Tento příznak je doplňkový a nefiguruje
 v součtech, jelikož již jsou SIM karty započítány v rámci příznaků T2 a T3."*
 
 Measured on real data, reconstructing `present_total` from the seven components gives a
-median error of **0.0006%**; adding `present_second_home_d2_of_which` raises it to
+median error of **0.0006%**; adding `present_second_home_subset` raises it to
 **1.5922%**. That comparison is a hard QA check on every run.
 
 Think of it as a staffing table: *total staff 100, of which part-time 30*. You do not add

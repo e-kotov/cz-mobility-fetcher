@@ -10,22 +10,22 @@ class TestResidents:
         [row] = mod.build_rows([bydlici_row], mod.RESIDENTS_COLUMNS, 4, "english", "residents")
         assert row["municipality_code"] == "537501"
         assert row["residents_total"] == 13636.5
-        assert row["residents_commute_work_t1"] == 4363.1
+        assert row["residents_commute_work_school"] == 4363.1
         assert row["period_id"] == 4
         assert row["period_label"] == "zima 2022/2023"
 
     def test_inbound_prefix_marks_the_direction_trap(self, mod, bydlici_row):
         """Columns I-K count residents of OTHER municipalities."""
         [row] = mod.build_rows([bydlici_row], mod.RESIDENTS_COLUMNS, 4, "english", "residents")
-        assert row["inbound_second_home_d2"] == 404.5
-        assert row["inbound_overnight_visitors_pn"] == 1656.3
-        assert row["inbound_visitors_n"] == 3281.8
+        assert row["inbound_second_home_users"] == 404.5
+        assert row["inbound_overnight_visitors"] == 1656.3
+        assert row["inbound_visitors"] == 3281.8
 
     def test_czech_names_same_values(self, mod, bydlici_row):
         [en] = mod.build_rows([bydlici_row], mod.RESIDENTS_COLUMNS, 4, "english", "residents")
         [cz] = mod.build_rows([bydlici_row], mod.RESIDENTS_COLUMNS, 4, "czech", "residents")
         assert cz["rezidenti"] == en["residents_total"]
-        assert cz["druhe_bydleni"] == en["inbound_second_home_d2"]
+        assert cz["druhe_bydleni"] == en["inbound_second_home_users"]
         assert cz["kod"] == en["municipality_code"]
 
     def test_czech_mode_keeps_derived_columns_in_english(self, mod, bydlici_row):
@@ -52,10 +52,10 @@ class TestHourly:
         assert row["present_total"] == 11590.7
 
     def test_d2_is_carried_but_named_as_a_subset(self, mod, denni_chod_row):
-        """The _of_which suffix is what stops someone summing it into the total."""
+        """The subset suffix is what stops someone summing it into the total."""
         [row] = mod.build_rows([denni_chod_row], mod.HOURLY_COLUMNS, 4, "english", "hourly")
-        assert row["present_second_home_d2_of_which"] == 136.4
-        assert "present_second_home_d2_of_which" not in mod.HOURLY_TOTAL_PARTS
+        assert row["present_second_home_subset"] == 136.4
+        assert "present_second_home_subset" not in mod.HOURLY_TOTAL_PARTS
 
     def test_components_sum_to_total(self, mod, denni_chod_row):
         [row] = mod.build_rows([denni_chod_row], mod.HOURLY_COLUMNS, 4, "english", "hourly")
@@ -64,7 +64,7 @@ class TestHourly:
 
     def test_adding_d2_breaks_the_total(self, mod, denni_chod_row):
         [row] = mod.build_rows([denni_chod_row], mod.HOURLY_COLUMNS, 4, "english", "hourly")
-        inflated = sum(row[c] for c in mod.HOURLY_TOTAL_PARTS) + row["present_second_home_d2_of_which"]
+        inflated = sum(row[c] for c in mod.HOURLY_TOTAL_PARTS) + row["present_second_home_subset"]
         assert abs(inflated - row["present_total"]) / row["present_total"] > 0.01
 
     def test_unclassified_is_not_transit(self, mod, denni_chod_row):
@@ -85,7 +85,7 @@ class TestFlows:
     def test_trip_type_and_label(self, mod, vyjizdka_row):
         [row] = mod.build_rows([vyjizdka_row], mod.FLOWS_COLUMNS, 4, "english", "flows")
         assert row["trip_type"] == 1
-        assert row["trip_type_label"] == "t1_work"
+        assert row["trip_type_label"] == "work_school"
         assert row["origin_code"] == "537501"
         assert row["destination_code"] == "554782"
 
@@ -101,8 +101,8 @@ class TestFlows:
         assert row["suppressed"] is True
 
     @pytest.mark.parametrize("typ,label", [
-        ("1", "t1_work"), ("2", "t2_intensive"), ("3", "t3_occasional"),
-        ("4", "d2_second_home"), ("5", "pn_overnight"), ("6", "n_visitor"),
+        ("1", "work_school"), ("2", "services_intensive"), ("3", "services_occasional"),
+        ("4", "second_home"), ("5", "overnight_visitor"), ("6", "visitor"),
     ])
     def test_all_six_trip_types(self, mod, vyjizdka_row, typ, label):
         row = {**vyjizdka_row, "typ_cesty": typ}
