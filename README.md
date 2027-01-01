@@ -266,7 +266,7 @@ discarding it.
 ## Development
 
 ```bash
-uv run --with-requirements tests/requirements.txt pytest -q     # 115 unit tests, offline
+uv run --with-requirements tests/requirements.txt pytest -q     # 131 unit tests, offline
 uv run --with ruff ruff check --line-length 110 download_cz_mobility.py tests/
 ```
 

@@ -1,6 +1,5 @@
 """Tests for proxy provider loading and resolution."""
 
-from pathlib import Path
 import pytest
 import tempfile
 import os
@@ -31,7 +30,7 @@ def get_proxy(muni_code, period_id, attempt):
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
             f.write(hook_code)
             hook_path = f.name
-        
+
         try:
             provider = load_proxy_provider(hook_path)
             assert provider("537501", 1, 0) == "http://proxy-537501.local:3128"
@@ -51,7 +50,7 @@ def get_proxy(muni_code, period_id, attempt):
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
             f.write(hook_code)
             hook_path = f.name
-        
+
         try:
             provider = load_proxy_provider(hook_path)
             assert provider("537501", 1, 0) == "http://p1:3128"
@@ -70,7 +69,7 @@ def get_proxy_for_muni(muni_code):
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
             f.write(hook_code)
             hook_path = f.name
-        
+
         try:
             with pytest.raises(ValueError, match="must export get_proxy"):
                 load_proxy_provider(hook_path)
@@ -118,7 +117,7 @@ def get_proxy(muni_code, period_id, attempt):
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
             f.write(hook_code)
             hook_path = f.name
-        
+
         try:
             provider = load_proxy_provider(hook_path)
             fetcher = Fetcher(contact_email="test@example.org", proxy_provider=provider)
