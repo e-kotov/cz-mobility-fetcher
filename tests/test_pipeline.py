@@ -337,10 +337,42 @@ class TestProxyConfiguration:
         return None
 
     def test_explicit_proxy_is_installed(self, mod):
-        provider = lambda muni, period, attempt: "http://proxy.example.org:3128"
+        provider = mod.load_proxy_provider("http://proxy.example.org:3128")
         f = mod.Fetcher(None, proxy_provider=provider)
         h = self._proxy_handler(f)
         assert h.proxies["https"] == "http://proxy.example.org:3128"
+
+    def _proxies_used(self, mod, monkeypatch, provider, **request):
+        """Run one request without network access and return the proxies it would use."""
+        import io
+        import urllib.request
+        seen = []
+
+        def fake_open(opener, url, *args, **kwargs):
+            seen.extend(h.proxies for h in opener.handlers if isinstance(h, urllib.request.ProxyHandler))
+            resp = io.BytesIO(b"{}")
+            resp.headers = {}
+            return resp
+
+        for var in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy",
+                    "ALL_PROXY", "all_proxy"):
+            monkeypatch.delenv(var, raising=False)
+        monkeypatch.setattr(urllib.request.OpenerDirector, "open", fake_open)
+        mod.Fetcher(None, delay=0, proxy_provider=provider).get("https://example.org", **request)
+        return [p["https"] for p in seen]
+
+    def test_static_proxy_covers_requests_without_a_municipality(self, mod, monkeypatch):
+        """The municipality list and the portal page are fetched before any download."""
+        provider = mod.load_proxy_provider("http://proxy.example.org:3128")
+        assert self._proxies_used(mod, monkeypatch, provider) == ["http://proxy.example.org:3128"]
+
+    def test_hook_is_only_asked_about_downloads(self, mod, monkeypatch):
+        def hook(muni_code, period_id, attempt):
+            return f"http://proxy-{muni_code}-{period_id}.example.org"
+
+        assert self._proxies_used(mod, monkeypatch, hook) == []
+        assert self._proxies_used(mod, monkeypatch, hook, muni_code="537501", period_id=4) == [
+            "http://proxy-537501-4.example.org"]
 
     def test_env_proxy_is_honoured_when_no_flag(self, mod, monkeypatch):
         monkeypatch.setenv("HTTPS_PROXY", "http://institution.example.org:8080")

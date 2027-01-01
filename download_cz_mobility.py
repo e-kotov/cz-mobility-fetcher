@@ -245,7 +245,12 @@ def load_proxy_provider(value: str) -> Callable[[str, int, int], str | None]:
 
     if value.startswith('http://') or value.startswith('https://'):
         # Static proxy - always return the same URL
-        return lambda muni, period, attempt: value
+        def static_proxy(muni_code: str, period_id: int, attempt: int) -> str:
+            return value
+
+        # Lets Fetcher also use it for requests that belong to no municipality
+        static_proxy.static_url = value
+        return static_proxy
 
     raise ValueError(f"Invalid proxy config: {value}. Provide a URL or .py file path.")
 
@@ -259,8 +264,11 @@ class Fetcher:
         self.delay = delay
         self._portal_primed = False
         self._contact_email = contact_email
+        # A fixed proxy applies to every request. A hook is only asked about downloads,
+        # because it needs a municipality and a period to decide.
+        self._static_proxy: str | None = getattr(proxy_provider, "static_url", None)
         self._default_handlers: list = [urllib.request.HTTPCookieProcessor(self.jar)]
-        self._build_opener()
+        self._build_opener(self._static_proxy)
 
     def _build_opener(self, proxy: str | None = None) -> None:
         """Build opener with optional proxy for current request."""
@@ -278,13 +286,13 @@ class Fetcher:
         last: Exception | None = None
         for attempt in range(retries):
             # Resolve proxy for this request
-            proxy = None
+            proxy = self._static_proxy
             if self.proxy_provider and muni_code is not None and period_id is not None:
                 proxy = self.proxy_provider(muni_code, period_id, attempt)
-            
+
             # Rebuild opener with resolved proxy
             self._build_opener(proxy)
-            
+
             try:
                 with self.opener.open(url, timeout=timeout) as resp:
                     headers = dict(resp.headers)
